@@ -5,7 +5,8 @@ description: >
   (`@modern-admin/*`) in a host project — i.e. wiring
   `ModernAdminModule.forRoot`, adding admin resources, configuring Better
   Auth/Prisma/Redis, declaring properties or `@Action`/`@Before`/`@After`
-  hooks, setting up role permissions (`MaRole.permissions`), or
+  hooks, configuring the built-in AI assistant, A2UI chat forms or Markdown
+  reports, setting up role permissions (`MaRole.permissions`), or
   troubleshooting auth/SPA 404s. Triggers on tasks that mention
   `@AdminResource`, `AdminController`, `adminSource`, `BetterAuthProvider`,
   `ModernAdminStaticUiModule`, `publicConfig`, `metadataTranslations`,
@@ -18,7 +19,7 @@ license: MIT
 compatibility: Modern Admin (@modern-admin/*) 0.x with NestJS 12
 metadata:
   author: modern-admin
-  version: "2.3.0"
+  version: "2.3.1"
 allowed-tools: Bash Read Write Edit Glob Grep
 ---
 
@@ -62,6 +63,8 @@ For chart builder, monitoring, dashboard tools or rollup work use the
 - `ModernAdminModule.forRootAsync({ aiAssistant: true, useFactory })` must set
   the synchronous flag exactly when the factory returns an `aiAssistant`
   block; a mismatch fails at boot.
+- For chat jobs, A2UI, `query_series`, `present_ui`, `write_markdown` or custom
+  clients, read [references/ai-assistant.md](references/ai-assistant.md).
 - Standalone UI branding and locale overrides belong to
   `ModernAdminStaticUiModule` (`themeCss`, `faviconUrl`, `headHtml`,
   `staticFiles`) and `runtimeConfig` (`brand`, `translations`,
@@ -167,7 +170,8 @@ overrides (avoid `TS2416`), and the `guard:` vs `isAccessible:` distinction.
    unauthenticated bootstrap config is required.
 8. **`forRootAsync.aiAssistant` must agree with the resolved options.** Set the
    outer boolean when and only when `useFactory` returns an `aiAssistant`
-   block, and configure the root BullMQ connection when it is enabled.
+   block. Configure the root BullMQ connection for the default worker or set
+   `aiAssistantQueue: "external"` alongside the flag for a custom dispatcher.
 
 Use `accountIdentityPlugin()` and Prisma delegate names such as `maAccount`.
 For OIDC, add `oauthCallbackReplayPlugin()` and `oidcSsoPlugin({ providers })`.
