@@ -310,26 +310,18 @@ ModernAdminModule.forRootAsync({
     // ...database, auth, stores
     aiAssistant: {
       enabled: true,
-      apiKey: process.env.OPENAI_API_KEY,
+      apiKey: process.env.API_STOCK_KEY,
     },
   }),
 });
 ```
 
 With the default BullMQ worker configure the host's root `BullModule.forRoot(...)`.
-If AI is disabled, omit both the outer flag and the returned block. Either
-mismatch now fails at boot instead of exposing a half-configured feature.
-
-For queued chat, wire `aiTaskStore` and use `configStore` for settings and
-shared dashboards. Check the installed Nest options before using newer job
-controls. Generate a fresh UUID v7 for each turn's `requestId`, reusing it for
-transport retries. Poll the returned task ID as the owner. For dynamic roles
-or tenant access, `aiAssistant.resolveCurrentAdmin(userId)` must return the
-current principal or `null` to deny execution. Otherwise the worker uses the
-captured id, role and email. Custom dispatchers call `runChatJob(data, willRetry)`
-with `true` only if another attempt will follow a failure. Verify saved charts
-after partial completion before resubmitting a turn. See the
-`modern-admin-dashboard` skill for dashboard tools.
+For a custom dispatcher pass `aiAssistantQueue: "external"` beside
+`aiAssistant: true` and return `aiAssistant.queue.dispatcher` from the factory.
+Omit the flag and the block to omit the feature. Setting `enabled: false`
+inside the block still requires the flag. See [AI assistant](ai-assistant.md)
+for permissions, chat jobs, dashboard drafts, A2UI and downloads.
 
 ## 11d. Mounting Better Auth — use `createBetterAuthMiddleware`, not bare `toNodeHandler`
 

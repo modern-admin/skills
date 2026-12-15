@@ -52,8 +52,8 @@ Claude Code users can also install via the plugin mechanism:
 
 | Skill | What it covers |
 |-------|----------------|
-| [`modern-admin-integration`](./skills/modern-admin-integration/SKILL.md) | NestJS hosts, resources and relation filters, OIDC, scoped API keys, system stores, record refresh, i18n, custom UI, actions and permissions. |
-| [`modern-admin-dashboard`](./skills/modern-admin-dashboard/SKILL.md) | Chart builder and monitoring recipes, shared layouts and tabs, assistant tools, time-series queries, rollup storage and invalidation. |
+| [`modern-admin-integration`](./skills/modern-admin-integration/SKILL.md) | NestJS hosts, resources and relation filters, OIDC, scoped API keys, system stores, record refresh, i18n, custom UI, permissions and [AI chat with downloadable reports](./skills/modern-admin-integration/references/ai-assistant.md). |
+| [`modern-admin-dashboard`](./skills/modern-admin-dashboard/SKILL.md) | Chart builder and monitoring recipes, shared layouts and tabs, assistant previews, confirmation and undo, time-series queries, rollup storage and invalidation. |
 | [`modern-admin-upload-adapters`](./skills/modern-admin-upload-adapters/SKILL.md) | Connecting Local, S3-compatible, or custom `IUploadProvider` storage; mounting REST/GraphQL upload transports; configuring single/multi-file and JSON-by-key fields; and handling limits, cleanup, security, previews, and deployment constraints. |
 
 ## Contributing
