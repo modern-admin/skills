@@ -10,10 +10,10 @@ description: >
   property, or diagnosing upload, preview, cleanup, size, MIME, and
   multi-replica problems.
 license: MIT
-compatibility: Modern Admin (@modern-admin/*) 0.10.x
+compatibility: Modern Admin (@modern-admin/*) 0.x with @modern-admin/feature-upload
 metadata:
   author: modern-admin
-  version: "1.0.0"
+  version: "1.0.1"
 allowed-tools: Bash Read Write Edit Glob Grep
 ---
 

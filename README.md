@@ -39,7 +39,7 @@ Non-interactive, single-skill, or pinned-to-version install:
 ```sh
 npx skills add modern-admin/skills --skill modern-admin-integration --yes
 npx skills add modern-admin/skills --skill modern-admin-upload-adapters --yes
-npx skills add modern-admin/skills#v2.2.0
+npx skills add modern-admin/skills --skill modern-admin-dashboard --yes
 ```
 
 Claude Code users can also install via the plugin mechanism:
@@ -52,7 +52,8 @@ Claude Code users can also install via the plugin mechanism:
 
 | Skill | What it covers |
 |-------|----------------|
-| [`modern-admin-integration`](./skills/modern-admin-integration/SKILL.md) | Modern Admin 0.10 wiring: `ModernAdminModule`, resources, Better Auth + Prisma + Redis, runtime i18n/branding, authenticated config, media generation and retention, custom UI, actions/hooks, role permissions, the 14 `Ma*` models, and auth/SPA troubleshooting. |
+| [`modern-admin-integration`](./skills/modern-admin-integration/SKILL.md) | NestJS hosts, resources and relation filters, OIDC, scoped API keys, system stores, record refresh, i18n, custom UI, actions and permissions. |
+| [`modern-admin-dashboard`](./skills/modern-admin-dashboard/SKILL.md) | Chart builder and monitoring recipes, shared layouts and tabs, assistant tools, time-series queries, rollup storage and invalidation. |
 | [`modern-admin-upload-adapters`](./skills/modern-admin-upload-adapters/SKILL.md) | Connecting Local, S3-compatible, or custom `IUploadProvider` storage; mounting REST/GraphQL upload transports; configuring single/multi-file and JSON-by-key fields; and handling limits, cleanup, security, previews, and deployment constraints. |
 
 ## Contributing

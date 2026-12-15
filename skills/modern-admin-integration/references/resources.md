@@ -207,9 +207,15 @@ packages, so changes inside `packages/*` always need a restart.
 
 ### Virtual related tables and relation-path filters
 
-**Availability:** Chained relation paths are unreleased. Check the host's
-installed framework implementation before applying them; the 0.10 baseline
-alone does not imply support.
+Core 0.12 introduced chained relation paths. With the 0.13 fixes, scalar
+links resolve their actual referenced unique column. Keep mapped Drizzle
+column paths in resource metadata. Composite mappings cannot be traversed as
+a scalar link. Check access on each hop.
+
+The show URL keeps `relatedTab` and independent table state under
+`related[resourceId::foreignKey]`. Preserve these keys across navigation,
+including filters, page size and sort. A URL filter cannot override the
+parent constraint on a list or export.
 
 Use `relatedResources` to reuse an existing resource's list action as a
 show-page table. A scalar `foreignKey` path can follow several references:

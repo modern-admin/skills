@@ -30,7 +30,7 @@ Better Auth 1.7+ with:
 
 - `prisma/schema.prisma` — `ma_*` system tables only (admins, sessions,
   roles, logs, history, config, dashboards, cache).
-- `src/main.ts` — `createBetterAuthMiddleware(toNodeHandler(auth))` mounted at
+- `src/main.ts` — `createBetterAuthMiddleware(toNodeHandler(auth), { auth })` mounted at
   `/admin/api/auth` **before** any body parser (see auth-and-infra.md §11d).
 - `src/admin.module.ts` — `ModernAdminModule.forRoot({...})` wired with
   Prisma + Better Auth.
@@ -41,8 +41,7 @@ Better Auth 1.7+ with:
   and any deep refresh — see auth-and-infra.md §11c.
 - `src/db.ts` — `PrismaPg` driver adapter + `getDMMF` from
   `@prisma/internals` (Prisma 7 client no longer exposes `Prisma.dmmf`).
-- `src/auth.ts` — Better Auth with `modelName: 'MaUser'` etc. (the
-  Prisma model name, NOT the physical table name `ma_user`).
+- `src/auth.ts` — Better Auth with Prisma delegate names such as `modelName: 'maUser'`.
 
 Mount it under `/admin` of the main domain via reverse proxy. Do not
 serve the SPA from a separate origin unless you also configure CORS.
@@ -70,75 +69,39 @@ artefacts. Before scaffolding ANY admin code, run this analysis:
      ESM-shaped client, but **never edit the schema fork** — open a
      PR back to the host's schema.
 
-### Merging `ma_*` tables into the host's schema (the only acceptable mutation)
+### Merge the system schema
 
-The canonical fragment lives at
-`packages/system-prisma/prisma/modern-admin.prisma` in the
-`modern-admin` repo. It defines **fourteen** `Ma*` models — copy ALL
-of them verbatim, not a subset. `setupPrismaSystem(prisma)` resolves
-every delegate eagerly on boot and throws at startup if any are
-missing:
+Use `bunx @modern-admin/create generate` in the schema owner. Review the
+diff against the installed `@modern-admin/system-prisma/schema`. Existing
+models are preserved, so upgrades to their columns or indexes need separate
+review. Apply the host's normal migration workflow and regenerate its client.
+Use package-specific release ranges from the scaffolder. A single shared
+version number can select a nonexistent release.
 
-```
-[modern-admin/system-prisma] missing delegate "prisma.maWebhook".
-Make sure the Modern Admin schema fragment is included in your
-schema.prisma (see @modern-admin/system-prisma/schema), and that the
-Prisma client has been generated.
-   at resolveDelegate ( …/system-prisma/dist/types.js )
-   at setupPrismaSystem ( …/system-prisma/dist/index.js )
-```
+The current fragment has 16 models. Separate their responsibilities when
+diagnosing missing tables.
 
-This error is a **runtime failure, not a typecheck failure** —
-`bun run dev` will still start the process, but the framework module
-will refuse to load. Cherry-picking 10 of 14 models compiles fine and
-fails the moment a request lands.
+| Consumer                                           | Models                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Better Auth and API keys                           | `MaUser`, `MaSession`, `MaAccount`, `MaVerification`, `MaApiKey`                                           |
+| Role matrix                                        | `MaRole`                                                                                                   |
+| Required delegates resolved by `setupPrismaSystem` | `MaLog`, `MaWebhook`, `MaWebhookDelivery`, `MaConfig`, `MaHistory`, `MaAiTask`, `MaAiTaskEvent`, `MaCache` |
+| Optional persistent dashboard summaries            | `MaAnalyticsState`, `MaAnalyticsRollup`                                                                    |
 
-```diff
-  // host/prisma/schema.prisma
-  model Product { ... }
-  model Order   { ... }
-+
-+ // ── Modern Admin system tables (ALL 14 required) ─────────────
-+ // Better Auth (5):
-+ model MaUser          { ... }
-+ model MaSession       { ... }
-+ model MaAccount       { ... }
-+ model MaVerification  { ... }
-+ model MaApiKey        { ... }
-+ // Modern Admin core (9):
-+ model MaRole             { ... }
-+ model MaLog              { ... }
-+ model MaWebhook          { ... }   // ← easy to forget
-+ model MaWebhookDelivery  { ... }   // ← easy to forget
-+ model MaConfig           { ... }
-+ model MaHistory          { ... }
-+ model MaAiTask           { ... }   // ← easy to forget
-+ model MaAiTaskEvent      { ... }   // ← easy to forget
-+ model MaCache            { ... }
-```
+The Prisma bundle exposes `analyticsRollupStore` when both delegates and
+transaction support are present. Verify the tables have actually been migrated.
+A missing required delegate can fail startup even when typechecking passes.
 
-Copy the `ma_*` model definitions verbatim from
-`packages/system-prisma/prisma/modern-admin.prisma` in the
-modern-admin repo — that file is the source of truth. After merging,
-run `bun run prisma:generate` and create one migration named
-`add_modern_admin_system_tables`; commit the migration together with
-the schema change.
+For Better Auth 1.7 keep the required `issuer`, `accountId`, compound
+`@@unique([issuer, accountId])` and `@@index([userId])` on `MaAccount`.
+Use the staged migration in [auth-and-infra.md](auth-and-infra.md) for a
+populated 1.6 database.
 
-Better Auth 1.7 does **not** add a fifteenth model, so the required count stays
-fourteen. It changes `MaAccount`: add required `issuer`, keep `accountId`
-required, add `@@unique([issuer, accountId])`, and retain `@@index([userId])`
-plus the user relation. A populated 1.6 database needs the staged,
-transactional issuer migration documented in `auth-and-infra.md`; do not make
-the column non-null before inventory, explicit provider mapping, and collision
-checks complete.
-
-### Verification step (do this before declaring scaffold done)
-
-```bash
-# Every one of these must list a Prisma model — empty output means
-# the schema is incomplete and `setupPrismaSystem` will throw on boot.
-grep -E '^model (MaUser|MaSession|MaAccount|MaVerification|MaApiKey|MaRole|MaLog|MaWebhook|MaWebhookDelivery|MaConfig|MaHistory|MaAiTask|MaAiTaskEvent|MaCache) ' prisma/schema.prisma
-```
+The reference monorepo has checked-in Prisma migrations. On a new demo DB run
+`bun run db:migrate` and `bun run db:generate`. On a previously pushed schema,
+compare the migration checkpoint and follow `apps/api-prisma/README.md` before
+marking anything applied. Generated hosts have their own `db:migrate` for
+development and `db:deploy` for deployment.
 
 ### Anti-pattern — duplicated generator (DO NOT DO)
 

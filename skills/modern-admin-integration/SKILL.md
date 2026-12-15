@@ -12,13 +12,13 @@ description: >
   `setupPrismaSystem`, `MaRole`,
   `rolesResourceId`, the `ma_*` schema fragment, custom UI components,
   `modern-admin setup-ui`, `relatedResources`, relation-path `filterProperties`,
-  `mediaGenerationFeature`, `RetentionModule`,
+  `oidcSsoPlugin`, `AllowApiKey`, `useRefreshRecord`, `mediaGenerationFeature`, `RetentionModule`,
   `createRedisCacheProvider`, or scaffolding `bun create @modern-admin`.
 license: MIT
-compatibility: Modern Admin (@modern-admin/*) 0.10.x
+compatibility: Modern Admin (@modern-admin/*) 0.x with NestJS 12
 metadata:
   author: modern-admin
-  version: "2.2.2"
+  version: "2.3.0"
 allowed-tools: Bash Read Write Edit Glob Grep
 ---
 
@@ -48,10 +48,13 @@ rules so you don't re-discover them.
    one can look a row up by primary key. See `references/resources.md`
    checklist step 9.
 
-## Current API baseline — Modern Admin 0.10
+## Check the installed API
 
-This skill targets the latest stable `@modern-admin/*` 0.10 line. The upgrade-
-sensitive contracts are:
+The packages have independent versions. Inspect the host lockfile and installed
+exports before adopting a feature from the framework's development branch.
+For chart builder, monitoring, dashboard tools or rollup work use the
+`modern-admin-dashboard` skill when installed. Persist the shared layout with
+`configStore` and completed buckets with `analyticsRollupStore`.
 
 - `GET /admin/api/config` requires a session by default. Set
   `publicConfig: true` only when the login experience must read the filtered
@@ -64,7 +67,7 @@ sensitive contracts are:
   `staticFiles`) and `runtimeConfig` (`brand`, `translations`,
   `metadataTranslations`, `forceLocale`).
 - Prisma resources default to `dialect: 'pg'`; set `'mysql'` or `'sqlite'`
-  explicitly for those databases. The dialect controls generated display SQL
+  explicitly for those databases. The dialect controls database aggregation
   and whether Prisma's PostgreSQL-only case-insensitive mode is emitted.
 
 See `references/auth-and-infra.md` and `references/resources.md` for complete
@@ -89,9 +92,8 @@ blocker. A token is only needed for **Pro** packages (`@modern-admin-pro/*`:
 webhooks, AI-fill, logging) on their restricted registry.
 Mount behind `/admin` of the main domain via reverse proxy. See
 `references/deployment.md` for the existing-Prisma reuse rules (one schema,
-one client; never add a second `generator`) and the **fourteen** `Ma*` models
-that must be copied verbatim — `setupPrismaSystem` fails at boot if any are
-missing.
+one client) and the system tables. The current schema includes two optional
+analytics models in addition to the auth, role and runtime tables.
 
 ## Custom UI — scaffold the standard flow
 
@@ -142,7 +144,7 @@ overrides (avoid `TS2416`), and the `guard:` vs `isAccessible:` distinction.
 1. **`admin()` plugin is MANDATORY** when using `rolesResourceId`. Without
    it `session.user.role` is `undefined` and every role-gated action returns
    403 — even when `ma_user.role` is `'admin'` in the database.
-2. **Mount Better Auth via `createBetterAuthMiddleware(toNodeHandler(auth))`,
+2. **Mount Better Auth via `createBetterAuthMiddleware(toNodeHandler(auth), { auth })`,
    not bare `toNodeHandler`.** The bare handler is greedy and shadows
    `AuthController`'s `/login`, `/me`, `/ui-props` with its own 404s.
 3. **`ModernAdminStaticUiModule.forRoot({ path: '/admin', ... })` is
@@ -167,12 +169,17 @@ overrides (avoid `TS2416`), and the `guard:` vs `isAccessible:` distinction.
    outer boolean when and only when `useFactory` returns an `aiAssistant`
    block, and configure the root BullMQ connection when it is enabled.
 
+Use `accountIdentityPlugin()` and Prisma delegate names such as `maAccount`.
+For OIDC, add `oauthCallbackReplayPlugin()` and `oidcSsoPlugin({ providers })`.
+Test the exact callback path and local role before turning off password login.
+For API keys, verify route opt-in as well as action access.
+
 Full details + code examples: `references/auth-and-infra.md`.
 
 ## References
 
 - `./references/deployment.md` — §2 standalone deploy, §2.5 reusing existing
-  Prisma schema, the 14 `Ma*` models, anti-pattern of duplicated generators.
+  Prisma schema, the system and analytics models, anti-pattern of duplicated generators.
 - `./references/resources.md` — §3 the three-pieces recipe, source registry,
   resource controller, resource checklist, virtual related tables and
   relation-path filters, §4 property-type matrix, §5 hide vs. expose
@@ -187,7 +194,7 @@ Full details + code examples: `references/auth-and-infra.md`.
   registration, `@modern-admin/ui` primitives, i18n, Tailwind 4 rules.
 - `./references/auth-and-infra.md` — §11 a–g: `BetterAuthProvider` wiring,
   `RedisCacheProvider`, `ModernAdminStaticUiModule`, `createBetterAuthMiddleware`,
-  0.10 runtime config/branding, authenticated bootstrap config,
+  OIDC SSO, API key scope, runtime config/branding, authenticated bootstrap config,
   `forRootAsync` AI agreement, `admin()` plugin requirement, `BigInt`
   serialisation.
 - `./references/conventions.md` — §12 i18n boundary, §13 UUID v7,

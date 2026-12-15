@@ -17,6 +17,12 @@ tree. It exposes:
 - `DELETE /admin/api/resources/:resourceId/actions/upload?field=<property>&key=<key>` —
   delete a still-pending upload; returns 204 or 404.
 
+Use the admin session for the Nest upload and cancellation routes.
+They use `ModernAdminAuthGuard` without `@AllowApiKey()`, even though their
+URLs resemble regular resource actions. A scoped API key can therefore
+list permitted records and still get 403 on upload. Test the actual
+multipart route with the intended session.
+
 The controller accepts files only for a property carrying the provider id
 installed by `uploadFeature`/`jsonByKeyFeature`. It sanitizes the client
 filename before calling `uploadPath`, rejects unsafe computed keys, enforces

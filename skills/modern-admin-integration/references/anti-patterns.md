@@ -111,12 +111,12 @@ Promise<RecordActionResponse> { return super.delete(ctx) }`
   prefix.** `toNodeHandler` is greedy — it returns its own 404 for any
   path it doesn't own, shadowing `AuthController`'s `/login`, `/me`,
   and `/ui-props` before NestJS can handle them. Always wrap it with
-  `createBetterAuthMiddleware(toNodeHandler(auth))` from
+  `createBetterAuthMiddleware(toNodeHandler(auth), { auth })` from
   `@modern-admin/nest`. See auth-and-infra.md §11d.
 - **Do not hardcode `/api/auth/...` in the SPA mount.** The default
   `authBasePath` in `runtimeConfig` is `/admin/api/auth` and matches the
   canonical scaffold's
-  `app.use('/admin/api/auth', createBetterAuthMiddleware(toNodeHandler(auth)))`.
+  `app.use('/admin/api/auth', createBetterAuthMiddleware(toNodeHandler(auth), { auth }))`.
   If `main.ts` mounts Better Auth at one path and the SPA's
   `authBasePath` resolves to a different one, login posts to a
   non-existent endpoint and the browser shows
@@ -141,18 +141,13 @@ Promise<RecordActionResponse> { return super.delete(ctx) }`
   deliberately allowed for upgrade compatibility. Seed and validate assigned
   roles; add a host guard when strict unknown-role denial is required. See
   permissions.md §6c.
-- **Do not cherry-pick the `Ma*` schema fragment.** `setupPrismaSystem`
-  resolves all 14 delegates eagerly on boot and throws
-  `[modern-admin/system-prisma] missing delegate "prisma.maWebhook"`
-  (or `maAiTask`, `maWebhookDelivery`, `maAiTaskEvent`) the moment the
-  module loads. Typecheck stays green because the lookup is dynamic
-  (`prisma[name]`) — only a real start exposes the gap. Always copy
-  ALL fourteen `Ma*` models from
-  `packages/system-prisma/prisma/modern-admin.prisma`: `MaUser`,
-  `MaSession`, `MaAccount`, `MaVerification`, `MaApiKey`, `MaRole`,
-  `MaLog`, `MaWebhook`, `MaWebhookDelivery`, `MaConfig`, `MaHistory`,
-  `MaAiTask`, `MaAiTaskEvent`, `MaCache`. See deployment.md for the
-  verification `grep` command.
+- **Check system delegates independently of auth and role models.** A missing
+  runtime delegate such as `maWebhookDelivery` causes a setup error. A missing
+  analytics pair leaves the optional store unavailable. Check the generated
+  client and migration state against [deployment.md](deployment.md).
+- **Check dashboard scope independently of list hooks.** Use server-side
+  `analytics.scope` when rows are tenant-specific and keep sensitive data out
+  of shared chart definitions.
 
 ## 16. Verification checklist before "done"
 

@@ -37,13 +37,60 @@ plugins: [
     apiKeyHeaders: "x-api-key",
     requireName: true,
     enableSessionForAPIKeys: true,
-    schema: { apikey: { modelName: "MaApiKey" } },
+    schema: { apikey: { modelName: "maApiKey" } },
   }),
 ];
 ```
 
-Note `modelName: 'MaApiKey'` (PascalCase Prisma model), not the
-physical table `ma_api_key`. The `@@map` directive handles the rename.
+Prisma uses delegate names `maUser`, `maSession`, `maAccount`, `maVerification`
+and `maApiKey`. Keep `accountIdentityPlugin()` enabled to supply the identity
+column required by the system schema.
+
+The Nest guard rejects API-key principals on routes without `@AllowApiKey()`.
+Resource actions, global search and `GET /admin/api/auth/me` opt in. Dashboard,
+analytics, key management and Better Auth account endpoints require a session.
+Opt in a custom controller only if it enforces resource/action access via
+`invoke` or `canAccess`. Align `apiKeyHeaders` across plugin, provider and
+middleware. Test with a scoped key and a disallowed resource.
+
+## OIDC single sign-on
+
+In the server-side Better Auth plugins array keep `admin()` for roles and
+add these plugins from `@modern-admin/auth-better-auth`.
+
+```ts
+import { accountIdentityPlugin, oauthCallbackReplayPlugin, oidcSsoPlugin } from "@modern-admin/auth-better-auth";
+
+const identityPlugins = [
+  accountIdentityPlugin(),
+  oauthCallbackReplayPlugin(),
+  oidcSsoPlugin({
+    providers: [
+      {
+        providerId: "authentik",
+        name: "Company SSO",
+        issuer: process.env.SSO_ISSUER!,
+        clientId: process.env.SSO_CLIENT_ID!,
+        clientSecret: process.env.SSO_CLIENT_SECRET!,
+      },
+    ],
+  }),
+];
+```
+
+Match discovery's issuer exactly including any trailing slash. The callback
+uses the public API origin plus the Better Auth base path and
+`/callback/<providerId>`. The sample app uses `/api/auth` and `AUTH_BASE_URL`.
+The scaffold uses `/admin/api/auth` and `BETTER_AUTH_URL`. Both accept
+`SSO_DISCOVERY_URL`, `SSO_PROVIDER_ID` and `SSO_PROVIDER_NAME`.
+
+Provision a verified local user and role first. Test a verified provider
+email, an unverified email rejection, a repeated callback and logout.
+The first link follows the host account-linking policy. Further sign-ins
+use the provider identity. Provider sign-up defaults to off. Identity claims
+do not assign roles. Test recovery before setting `SSO_ONLY=true`. Disabling
+password login leaves existing sessions, API keys and other plugins intact.
+Use `disableProviderLogout: true` for panel-only logout.
 
 ## 11a. Wiring `BetterAuthProvider` — direct import works, `globalThis` needs a structured cast
 
@@ -186,7 +233,7 @@ import { join } from "node:path";
 ModernAdminStaticUiModule.forRoot({
   path: "/admin",
   title: "Acme Admin",
-  themeCss: ":root{--primary:221 83% 53%}.dark{--primary:217 91% 60%}",
+  themeCss: ":root{--primary:hsl(221 83% 53%)}.dark{--primary:hsl(217 91% 60%)}",
   faviconUrl: "/admin/brand/favicon.svg",
   staticFiles: {
     "/brand/favicon.svg": join(process.cwd(), "brand/favicon.svg"),
@@ -269,9 +316,20 @@ ModernAdminModule.forRootAsync({
 });
 ```
 
-When enabled, also configure the host's root `BullModule.forRoot(...)`.
+With the default BullMQ worker configure the host's root `BullModule.forRoot(...)`.
 If AI is disabled, omit both the outer flag and the returned block. Either
 mismatch now fails at boot instead of exposing a half-configured feature.
+
+For queued chat, wire `aiTaskStore` and use `configStore` for settings and
+shared dashboards. Check the installed Nest options before using newer job
+controls. Generate a fresh UUID v7 for each turn's `requestId`, reusing it for
+transport retries. Poll the returned task ID as the owner. For dynamic roles
+or tenant access, `aiAssistant.resolveCurrentAdmin(userId)` must return the
+current principal or `null` to deny execution. Otherwise the worker uses the
+captured id, role and email. Custom dispatchers call `runChatJob(data, willRetry)`
+with `true` only if another attempt will follow a failure. Verify saved charts
+after partial completion before resubmitting a turn. See the
+`modern-admin-dashboard` skill for dashboard tools.
 
 ## 11d. Mounting Better Auth — use `createBetterAuthMiddleware`, not bare `toNodeHandler`
 
@@ -297,7 +355,7 @@ import { toNodeHandler } from "better-auth/node";
 import { createBetterAuthMiddleware } from "@modern-admin/nest";
 
 // main.ts — BEFORE any body parser:
-app.use("/admin/api/auth", createBetterAuthMiddleware(toNodeHandler(auth)));
+app.use("/admin/api/auth", createBetterAuthMiddleware(toNodeHandler(auth), { auth }));
 ```
 
 `createBetterAuthMiddleware` wraps the given handler and calls `next()`
@@ -310,7 +368,7 @@ to Better Auth.
 The SPA's sign-in form posts to `${authBasePath}/sign-in/email`. The
 default `authBasePath` is `/admin/api/auth`, matching the canonical
 scaffold where `main.ts` does
-`app.use('/admin/api/auth', createBetterAuthMiddleware(toNodeHandler(auth)))`
+`app.use('/admin/api/auth', createBetterAuthMiddleware(toNodeHandler(auth), { auth }))`
 and `auth.ts` sets `betterAuth({ basePath: '/admin/api/auth' })`.
 As long as those three values agree, you do not have to set anything.
 
@@ -329,7 +387,7 @@ ModernAdminStaticUiModule.forRoot({
 
 If you change the auth basePath, change all three coordinated values:
 
-- `app.use(<basePath>, createBetterAuthMiddleware(toNodeHandler(auth)))` in `main.ts`,
+- `app.use(<basePath>, createBetterAuthMiddleware(toNodeHandler(auth), { auth }))` in `main.ts`,
 - `betterAuth({ basePath: <basePath> })` in `auth.ts`,
 - `runtimeConfig.authBasePath: <basePath>` in the SPA mount.
 

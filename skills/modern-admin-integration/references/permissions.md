@@ -267,3 +267,10 @@ undone.'` to every locale file (conventions.md §12).
 `guard:` and `isAccessible:` are **independent**. `isAccessible: false`
 hides the button; `guard: 'foo'` adds a confirmation prompt to the
 visible button. They are not interchangeable.
+
+## Record-dependent actions
+
+A resource descriptor may keep a record action until its dynamic predicates
+can see the row. Prefer per-record action decisions in custom UI. Preserve
+static, role and API-key denials. Verify two rows with different states and
+test direct invocation as well as menu visibility.

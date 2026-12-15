@@ -102,3 +102,16 @@ follow Tailwind 4 conventions, dark-mode tokens, and shadcn variants.
 Pair every `border` className with an explicit color
 (`border border-border`) — in Tailwind 4 `border` alone falls back to
 `currentColor`.
+
+## UI kit migration
+
+UI 0.14 uses complete CSS colors. Set `--primary: hsl(262 83% 58%)` and
+consume `var(--primary)` directly. Use status tokens `success`, `warning`,
+`info`, `destructive` and the palette `--chart-1` through `--chart-6`.
+
+Prefer `Field`, `labels` and standard ARIA props. React 19 refs must reach
+the focusable control, including date and relationship pickers. Verify
+keyboard focus, translated required errors and dark-theme contrast. The kit
+also exports Alert, Spinner, Pagination, RadioGroup, ToggleGroup, InputGroup,
+Progress, Slider, HoverCard and ButtonGroup. Remove imports of the deleted
+placeholder `VERSION` export.

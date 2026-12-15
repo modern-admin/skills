@@ -58,3 +58,10 @@ as a keyset cursor when the chosen store/adapter supports cursors. Do not pass
 - The admin frontend subscribes to the realtime channel and live-
   refreshes list/show pages on remote edits — no code from the agent
   required, just wire the bus.
+
+Use `useRefreshRecord(resourceId, recordId)` or
+`client.show(resourceId, recordId, { refresh: true })` to revalidate a
+record after external writes. List refresh uses `useRefreshRecords`.
+The explicit read bypasses browser, HTTP and action caches and fences
+older reads. An ordinary query refetch may still hit the server cache.
+Notify analytics separately for out-of-band writes to summarized fields.
