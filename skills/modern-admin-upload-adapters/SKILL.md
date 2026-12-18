@@ -8,12 +8,12 @@ description: >
   `ModernAdminUploadModule`, enabling `uploadGraphqlExtension`, handling file
   children in `jsonByKeyFeature`, storing generated media in an upload-enabled
   property, or diagnosing upload, preview, cleanup, size, MIME, and
-  multi-replica problems.
+  multi-replica problems, or enabling shared media catalogs.
 license: MIT
 compatibility: Modern Admin (@modern-admin/*) 0.x with @modern-admin/feature-upload
 metadata:
   author: modern-admin
-  version: "1.0.1"
+  version: "1.0.2"
 allowed-tools: Bash Read Write Edit Glob Grep
 ---
 

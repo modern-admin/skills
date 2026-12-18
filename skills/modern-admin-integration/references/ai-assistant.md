@@ -40,6 +40,17 @@ inside Modern Admin's chat worker. Installing a coding skill does not register t
   The combined limit is 10 MiB of UTF-8 per reply, including generated tables.
   Download the saved text locally as `text/markdown`. No upload provider or
   public link is needed.
+- For an HTML document or slide deck, use `create_presentation`. Use
+  `get_document` to reopen a document and revise it with prior context in the
+  same conversation. Only authorized query results from the current turn can
+  supply data for new charts and tables. The React widget previews the
+  document and supports HTML downloads and printing. Use
+  `renderAssistantDocument` from `@modern-admin/documents` in custom clients
+  that render `presentation` in the assistant task output.
+- In organization mode the worker rechecks membership. History, documents
+  and jobs use the verified tenant and `tenancy.namespace`. Keep the same
+  namespace on every replica. SQL tools and dashboard mutations are
+  unavailable in tenant-scoped chat.
 - For shared dashboard edits follow the `modern-admin-dashboard` skill.
   A successful job can expose `output.dashboardReview`. The user must review
   the private draft and approve it before the shared layout changes.

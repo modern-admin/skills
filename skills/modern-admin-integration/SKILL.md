@@ -1,25 +1,18 @@
 ---
 name: modern-admin-integration
 description: >
-  Use this skill when integrating, configuring, or extending Modern Admin
-  (`@modern-admin/*`) in a host project — i.e. wiring
-  `ModernAdminModule.forRoot`, adding admin resources, configuring Better
-  Auth/Prisma/Redis, declaring properties or `@Action`/`@Before`/`@After`
-  hooks, configuring the built-in AI assistant, A2UI chat forms or Markdown
-  reports, setting up role permissions (`MaRole.permissions`), or
-  troubleshooting auth/SPA 404s. Triggers on tasks that mention
-  `@AdminResource`, `AdminController`, `adminSource`, `BetterAuthProvider`,
-  `ModernAdminStaticUiModule`, `publicConfig`, `metadataTranslations`,
-  `setupPrismaSystem`, `MaRole`,
-  `rolesResourceId`, the `ma_*` schema fragment, custom UI components,
-  `modern-admin setup-ui`, `relatedResources`, relation-path `filterProperties`,
-  `oidcSsoPlugin`, `AllowApiKey`, `useRefreshRecord`, `mediaGenerationFeature`, `RetentionModule`,
-  `createRedisCacheProvider`, or scaffolding `bun create @modern-admin`.
+  Integrate or troubleshoot Modern Admin (`@modern-admin/*`) in a NestJS host.
+  Use for `ModernAdminModule.forRoot`, `@AdminResource`, `AdminController`,
+  `adminSource`, property metadata, action hooks, Better Auth, Prisma, Redis,
+  role matrices, `rolesResourceId`, scoped API keys, and OIDC. Also covers
+  organization tenancy, saved views, CSV transfers, bulk edits, record
+  versions, A2UI chat, downloadable assistant documents, standalone SPA
+  mounting, system schemas, and `bun create @modern-admin`.
 license: MIT
 compatibility: Modern Admin (@modern-admin/*) 0.x with NestJS 12
 metadata:
   author: modern-admin
-  version: "2.3.1"
+  version: "2.3.2"
 allowed-tools: Bash Read Write Edit Glob Grep
 ---
 
@@ -50,6 +43,9 @@ rules so you don't re-discover them.
    checklist step 9.
 
 ## Check the installed API
+
+For organization tenancy, role matrices, data transfer, record versions and
+resource views, read [organizations and workflows](references/organizations-and-workflows.md).
 
 The packages have independent versions. Inspect the host lockfile and installed
 exports before adopting a feature from the framework's development branch.

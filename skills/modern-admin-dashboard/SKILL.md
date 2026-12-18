@@ -9,7 +9,7 @@ license: MIT
 compatibility: Modern Admin (@modern-admin/*) with the matching dashboard and analytics exports
 metadata:
   author: modern-admin
-  version: "1.0.1"
+  version: "1.0.2"
 allowed-tools: Bash Read Write Edit Glob Grep
 ---
 

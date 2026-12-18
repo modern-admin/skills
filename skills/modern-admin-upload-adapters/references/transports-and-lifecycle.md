@@ -30,14 +30,16 @@ declared MIME patterns, and buffers each file under configured limits.
 
 Module options and defaults:
 
-| Option                      |   Default | Meaning                                                         |
-| --------------------------- | --------: | --------------------------------------------------------------- |
-| `global`                    |   `false` | Export upload module options globally                           |
-| `pendingTtlMs`              |    1 hour | Delay before abandoned keys become sweepable                    |
-| `sweepIntervalMs`           | 5 minutes | Sweep cadence; `0` disables scheduling                          |
-| `maxFileSize`               |    25 MiB | Hard per-file in-memory buffer cap                              |
-| `maxFiles`                  |        20 | Per-request cap for `isArray`; single fields always cap at 1    |
-| `acknowledgeSingleInstance` |   `false` | Silence the deployment warning; does not add distributed safety |
+| Option                      |   Default | Meaning                                                             |
+| --------------------------- | --------: | ------------------------------------------------------------------- |
+| `global`                    |   `false` | Export upload module options globally                               |
+| `pendingTtlMs`              |    1 hour | Delay before abandoned keys become sweepable                        |
+| `sweepIntervalMs`           | 5 minutes | Sweep cadence; `0` disables scheduling                              |
+| `maxFileSize`               |    25 MiB | Hard per-file in-memory buffer cap                                  |
+| `maxFiles`                  |        20 | Per-request cap for `isArray`; single fields always cap at 1        |
+| `pendingStore`              |     unset | Shared persistent pending uploads with atomic compare-and-set       |
+| `mediaLibraryStore`         |     unset | Persistent catalog for properties with `mediaLibrary`               |
+| `acknowledgeSingleInstance` |   `false` | Enable the process-local cleanup sweeper for a single-instance host |
 
 Per-property `maxSize` can tighten but never raise the module cap. MIME
 patterns use HTML `accept` syntax (`image/*`, `image/jpeg`, etc.) and match the
@@ -55,14 +57,22 @@ select file -> provider.upload -> track pending key -> submit form
                                                +-> sweeper/provider.delete
 ```
 
-The process-level `PendingUploadsRegistry` tracks a key after storage succeeds.
-`new.after`/`edit.after` hooks confirm stored keys. Removing an unsaved file
-calls the cancel endpoint. The sweeper deletes expired, abandoned keys.
+In Modern Admin 0.17 use `ModernAdminUploadModule.forRoot({ pendingStore })`
+for multi-replica deployments. Supply the same persistent `IConfigStore`
+with atomic `compareAndSet` on every replica. Generate unique storage keys.
+The write path protects pending files before persistence. Cleanup claims
+expired files atomically, retries failed deletions and retains removal
+markers outside its active scan to reject late saves.
 
-This lifecycle is unsafe across processes because the registry is an in-memory
-`Map`. Run one Nest process. `acknowledgeSingleInstance: true`, a longer TTL,
-or sticky load balancing only hides/reduces the race; none creates a shared
-source of truth.
+For a single-process development setup, `acknowledgeSingleInstance: true`
+enables the in-memory sweeper. Sticky sessions do not coordinate cleanup
+across processes.
+
+To reuse files, set `mediaLibrary: 'assets'` on upload properties and pass
+`mediaLibraryStore` to the module. All properties sharing a catalog must
+share the same provider instance. The catalog is for single-organization
+resources. Replacing or deleting a record field must preserve catalog-owned
+keys, including file children managed by `jsonByKeyFeature`.
 
 Replacement/deletion cleanup is best-effort: upload feature hooks swallow
 provider deletion failures so a storage outage does not fail the database
