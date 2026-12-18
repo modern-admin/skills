@@ -3,18 +3,18 @@
 ## Storage and editing
 
 The standard React home page uses `ServerDashboardStore`. Wire `configStore`
-in Nest. Data lives at `("global", null, "dashboard:v1")`. Without that store
-GET returns an empty dashboard and PUT reports success without persisting it.
-The standalone `useDashboardCharts` hook defaults to per-user local storage
-when called without a store.
+in Nest. In a single-organization host, the store key is
+`("global", null, "dashboard:v1")`. An organization-enabled host scopes this
+key to the verified organization. A standalone `useDashboardCharts` without
+a store defaults to per-user local storage.
 
-- Use a session. `GET /admin/api/dashboard` returns `{ dashboard }`.
-  `PUT /admin/api/dashboard` accepts the entire unwrapped blob
-  `{ version: 1, charts, groups }`. The role must be in `dashboardRoles`
-  (default `["admin"]`). Check `ok` even on HTTP success. Validate with
-  `dashboardBlobZ` and retain group IDs, order, dates, styles and filters.
-  Re-read before writing if other editors are active. A PUT replaces the
-  entire layout and provides no compare-and-swap protection.
+- On Modern Admin 0.17, `GET /admin/api/dashboard` returns
+  `{ dashboard, revision }`. `PUT /admin/api/dashboard` accepts the entire
+  unwrapped blob `{ version: 1, charts, groups }` with the quoted revision in
+  `If-Match`. It requires an authorized `dashboardRoles` role (default
+  `["admin"]`) and a store with atomic `compareAndSet`. A stale revision yields
+  HTTP 409 and a missing atomic store yields 503. Reload and merge conflicting
+  edits. Preserve unrelated groups, charts, styles and filters.
 - The first group takes existing ungrouped charts. Moving a chart to a new
   group requires a suitable position there. In the UI deleting a group also
   deletes its charts. Move charts first when they should survive.
@@ -68,5 +68,18 @@ On `stale` or HTTP 409, reload the dashboard and request a fresh proposal
 if needed. Never retry by overwriting intervening edits.
 
 Use an atomic `IConfigStore.compareAndSet` for shared storage across processes.
-Without it the fallback lock only coordinates calls using the same store instance.
 Test a multi-panel preview, discard, apply, undo and a competing manual save.
+
+## Activity and analytics alerts
+
+Configure `analyticsAlerts.resolveCurrentAdmin` or the background export
+identity resolver and an atomic `configStore`. Alert rules are per user
+and use the chart's authorized aggregation. Configure consecutive evaluation
+windows, recovery notifications and repeat intervals in the Activity panel.
+The worker resolves current membership before reading. Verify that alerts
+stop evaluating when the owner can no longer read the source.
+
+The Activity panel also shows recent enabled export, bulk edit, assistant and
+media jobs. Available categories depend on deployment features and organization
+scope. Job cancellation, retries, reports and downloads still apply the original
+permission checks.
